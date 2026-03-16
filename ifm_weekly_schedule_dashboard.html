@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IFM Weekly Schedule Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+<style>
+:root {
+    --bg: #f4f7fb;
+    --panel: #ffffff;
+    --line: #d9e2ec;
+    --text: #14213d;
+    --muted: #667085;
+    --hero-left: #133b66;
+    --hero-right: #245ea8;
+    --header-row-bg: #eef4fb;
+    --alt-row-bg: #fafcff;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+}
+.page {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 28px;
+}
+.hero {
+    background: linear-gradient(135deg, var(--hero-left), var(--hero-right));
+    color: white;
+    border-radius: 22px;
+    padding: 26px 32px;
+    box-shadow: 0 10px 26px rgba(16, 24, 40, 0.12);
+    margin-bottom: 22px;
+}
+.hero-top {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+.hero-logo-wrap {
+    width: 110px;
+    height: 110px;
+    min-width: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.16);
+    border-radius: 18px;
+    padding: 8px;
+}
+.hero-logo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    background: white;
+    border-radius: 12px;
+    padding: 4px;
+}
+.hero-text { flex: 1; }
+.hero h1 {
+    margin: 0 0 8px 0;
+    font-size: 42px;
+    line-height: 1.1;
+}
+.hero p {
+    margin: 0;
+    font-size: 18px;
+    opacity: 0.95;
+}
+.hero .meta {
+    margin-top: 12px;
+    font-size: 14px;
+    opacity: 0.85;
+}
+.cards {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: 0 6px 16px rgba(16, 24, 40, 0.05);
+}
+.card-label {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.card-value {
+    font-size: 36px;
+    font-weight: 800;
+}
+.chart-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 28px;
+}
+.grid-4 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 28px;
+}
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 6px 16px rgba(16, 24, 40, 0.05);
+}
+.panel h2 {
+    margin: 0 0 14px 0;
+    font-size: 24px;
+}
+.panel-sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+.chart-wrap {
+    position: relative;
+    height: 340px;
+}
+.summary-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.summary-table th {
+    text-align: left;
+    padding: 12px 10px;
+    font-size: 14px;
+    color: var(--muted);
+    border-bottom: 2px solid var(--line);
+}
+.summary-table td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #edf2f7;
+    font-size: 16px;
+}
+.bucket-section { margin-bottom: 26px; }
+.bucket-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-radius: 16px 16px 0 0;
+    color: white;
+    font-weight: 800;
+}
+.bucket-title { font-size: 26px; }
+.bucket-stats { font-size: 16px; font-weight: 700; }
+.bucket-overdue { background: #c0392b; }
+.bucket-this-week { background: #cc6428; }
+.bucket-next-week { background: #4c63d9; }
+.bucket-later { background: #2faa72; }
+.bucket-no-date { background: #6b7280; }
+.bucket-completed { background: #1f7a52; }
+.table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-top: none;
+    border-radius: 0 0 16px 16px;
+    background: var(--panel);
+}
+.task-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 1320px;
+}
+.task-table th {
+    background: var(--header-row-bg);
+    color: #344054;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 14px 12px;
+    border-bottom: 2px solid var(--line);
+    text-align: left;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+.task-table td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #edf2f7;
+    font-size: 15px;
+    vertical-align: top;
+}
+.task-table tbody tr:nth-child(even) { background: var(--alt-row-bg); }
+.badge {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.prio-high { background: #f8dede; color: #b3342b; }
+.prio-medium { background: #fde7d4; color: #c05621; }
+.prio-low { background: #d9f0df; color: #2f855a; }
+.prio-none { background: #e5e7eb; color: #4b5563; }
+.done-badge { background: #d9f0df; color: #1f7a52; }
+.notdone-badge { background: #e5e7eb; color: #475467; }
+.footer-note {
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 14px;
+}
+.empty-chart-note {
+    color: var(--muted);
+    font-size: 15px;
+    padding-top: 20px;
+}
+@media (max-width: 1500px) {
+    .chart-grid { grid-template-columns: 1fr; }
+    .grid-4 { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 1100px) {
+    .cards { grid-template-columns: repeat(2, minmax(180px, 1fr)); }
+    .grid-4 { grid-template-columns: 1fr; }
+    .hero-top { flex-direction: column; align-items: flex-start; }
+    .hero h1 { font-size: 32px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+    <div class="hero">
+        <div class="hero-top">
+            
+    <div class="hero-logo-wrap">
+        <img src="ifm_logo.jpg" alt="IFM Logo" class="hero-logo">
+    </div>
+    
+            <div class="hero-text">
+                <h1>IFM Weekly Schedule Dashboard</h1>
+                <p>Production plan organized by due window, priority, project, operator, completed status, and total time.</p>
+                <div class="meta">
+                    Source file: Week Plan IFM 2026.xlsx &nbsp;|&nbsp;
+                    Generated: 03/15/2026 09:04 PM
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <div class="cards">
+        <div class="card"><div class="card-label">Total tasks</div><div class="card-value">21</div></div>
+        <div class="card"><div class="card-label">Total hours</div><div class="card-value">214.0 h</div></div>
+        <div class="card"><div class="card-label">Overdue</div><div class="card-value">0</div></div>
+        <div class="card"><div class="card-label">This week</div><div class="card-value">17</div></div>
+        <div class="card"><div class="card-label">Completed this week</div><div class="card-value">0</div></div>
+        <div class="card"><div class="card-label">Next week</div><div class="card-value">4</div></div>
+    </div>
+    
+
+    <div class="chart-grid">
+        <div class="panel">
+            <h2>This week: hours by task</h2>
+            <div class="panel-sub">All tasks scheduled for the current work week.</div>
+            <div class="chart-wrap">
+                <canvas id="taskHoursChart"></canvas>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>This week: hours by project</h2>
+            <div class="panel-sub">Where this week’s time is going by project.</div>
+            <div class="chart-wrap">
+                <canvas id="projectHoursChart"></canvas>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>This week: operator load</h2>
+            <div class="panel-sub">Counts only tasks scheduled in This week.</div>
+            <div class="chart-wrap">
+                <canvas id="operatorHoursChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="chart-grid">
+        <div class="panel">
+            <h2>Completed this week: hours by project</h2>
+            <div class="panel-sub">Completed items marked Yes in This week, grouped by project.</div>
+            <div class="chart-wrap">
+                <canvas id="completedProjectChart"></canvas>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Completed this week: hours by operator</h2>
+            <div class="panel-sub">Completed items marked Yes in This week, grouped by operator.</div>
+            <div class="chart-wrap">
+                <canvas id="completedOperatorChart"></canvas>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Completed status this week</h2>
+            <div class="panel-sub">How many This week tasks are marked Yes or No.</div>
+            <div class="chart-wrap">
+                <canvas id="completedStatusChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid-4">
+        <div class="panel">
+            <h2>Project summary</h2>
+            <div class="panel-sub">Counts only tasks scheduled in This week.</div>
+            
+    <table class="summary-table">
+        <thead><tr><th>Project</th><th>Tasks</th><th>Total Hours</th></tr></thead>
+        <tbody><tr><td>Product</td><td>4</td><td>106.0 h</td></tr><tr><td>Inventory ASSY</td><td>5</td><td>16.0 h</td></tr><tr><td>Inventory MK</td><td>5</td><td>16.0 h</td></tr><tr><td>Inventory</td><td>2</td><td>16.0 h</td></tr><tr><td>Acoustic Fibers</td><td>1</td><td>12.0 h</td></tr></tbody>
+    </table>
+    
+        </div>
+        <div class="panel">
+            <h2>Operator load</h2>
+            <div class="panel-sub">Counts only tasks scheduled in This week.</div>
+            
+    <table class="summary-table">
+        <thead><tr><th>Operator</th><th>Tasks</th><th>Total Hours</th></tr></thead>
+        <tbody><tr><td>Unassigned</td><td>1</td><td>72.0 h</td></tr><tr><td>Saul Medina</td><td>9</td><td>50.5 h</td></tr><tr><td>Lucas Krauss</td><td>6</td><td>31.5 h</td></tr><tr><td>Hamilton and Yongyi</td><td>1</td><td>12.0 h</td></tr></tbody>
+    </table>
+    
+        </div>
+        <div class="panel">
+            <h2>Completed summary</h2>
+            <div class="panel-sub">Counts only tasks scheduled in This week.</div>
+            
+    <table class="summary-table">
+        <thead><tr><th>Completed</th><th>Tasks</th><th>Total Hours</th></tr></thead>
+        <tbody><tr><td>No</td><td>17</td><td>166.0 h</td></tr></tbody>
+    </table>
+    
+        </div>
+        <div class="panel">
+            <h2>Due summary</h2>
+            
+    <table class="summary-table">
+        <thead><tr><th>Due Window</th><th>Tasks</th><th>Total Hours</th></tr></thead>
+        <tbody><tr><td>This week</td><td>17</td><td>166.0 h</td></tr><tr><td>Next week</td><td>4</td><td>48.0 h</td></tr></tbody>
+    </table>
+    
+        </div>
+    </div>
+
+    
+        <section class="bucket-section">
+            <div class="bucket-header bucket-completed">
+                <div class="bucket-title">Completed this week</div>
+                <div class="bucket-stats">0 task(s) • 0.0 h</div>
+            </div>
+            <div class="table-wrap">
+                <div class="empty-chart-note" style="padding:18px;">No completed tasks marked Yes in This week.</div>
+            </div>
+        </section>
+        
+
+    
+    <section class="bucket-section">
+        <div class="bucket-header bucket-this-week">
+            <div class="bucket-title">This week</div>
+            <div class="bucket-stats">17 task(s) • 166.0 h</div>
+        </div>
+        <div class="table-wrap">
+            <table class="task-table">
+                <thead>
+                    <tr>
+                        <th>Task #</th>
+                        <th>Description</th>
+                        <th>Units</th>
+                        <th>Meters</th>
+                        <th>Hours</th>
+                        <th>Minutes</th>
+                        <th>Operator</th>
+                        <th>Project</th>
+                        <th>Priority</th>
+                        <th>Delivery Date</th>
+                        <th>Completed</th>
+                    </tr>
+                </thead>
+                <tbody>
+        <tr>
+            <td>6</td>
+            <td>Assembly BUCK</td>
+            <td>40</td>
+            <td></td>
+            <td>3.0 h</td>
+            <td>180</td>
+            <td>Saul Medina</td>
+            <td>Inventory ASSY</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/16/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>5</td>
+            <td>Assembly IMU</td>
+            <td>40</td>
+            <td></td>
+            <td>3.0 h</td>
+            <td>180</td>
+            <td>Lucas Krauss</td>
+            <td>Inventory ASSY</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/16/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>4</td>
+            <td>Assembly NRF</td>
+            <td>40</td>
+            <td></td>
+            <td>4.0 h</td>
+            <td>240</td>
+            <td>Lucas Krauss</td>
+            <td>Inventory ASSY</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/16/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>2</td>
+            <td>Assembly TMP (0x48)</td>
+            <td>40</td>
+            <td></td>
+            <td>3.0 h</td>
+            <td>180</td>
+            <td>Saul Medina</td>
+            <td>Inventory ASSY</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/16/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>3</td>
+            <td>Assembly TMP (0x49)</td>
+            <td>40</td>
+            <td></td>
+            <td>3.0 h</td>
+            <td>180</td>
+            <td>Saul Medina</td>
+            <td>Inventory ASSY</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/16/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>1</td>
+            <td>Mayo Clinic Fibers Hamilton and Yongyi</td>
+            <td></td>
+            <td></td>
+            <td>12.0 h</td>
+            <td>720</td>
+            <td>Hamilton and Yongyi</td>
+            <td>Acoustic Fibers</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/17/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>11</td>
+            <td>MK BUCK</td>
+            <td>40</td>
+            <td></td>
+            <td>3.0 h</td>
+            <td>180</td>
+            <td>Saul Medina</td>
+            <td>Inventory MK</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/17/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>10</td>
+            <td>MK IMU</td>
+            <td>40</td>
+            <td></td>
+            <td>3.0 h</td>
+            <td>180</td>
+            <td>Lucas Krauss</td>
+            <td>Inventory MK</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/17/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>9</td>
+            <td>MK NRF</td>
+            <td>40</td>
+            <td></td>
+            <td>4.0 h</td>
+            <td>240</td>
+            <td>Lucas Krauss</td>
+            <td>Inventory MK</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/17/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>7</td>
+            <td>MK TMP (0x48)</td>
+            <td>40</td>
+            <td></td>
+            <td>3.0 h</td>
+            <td>180</td>
+            <td>Saul Medina</td>
+            <td>Inventory MK</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/17/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>8</td>
+            <td>MK TMP (0x49)</td>
+            <td>40</td>
+            <td></td>
+            <td>3.0 h</td>
+            <td>180</td>
+            <td>Saul Medina</td>
+            <td>Inventory MK</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/17/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>13</td>
+            <td>Beanie Fibers Twisted Wires</td>
+            <td>15</td>
+            <td></td>
+            <td>15.0 h</td>
+            <td>900</td>
+            <td>Saul Medina</td>
+            <td>Product</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/18/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>14</td>
+            <td>Complete 10 TMP Fibers</td>
+            <td>10</td>
+            <td></td>
+            <td>5.0 h</td>
+            <td>300</td>
+            <td>Lucas Krauss</td>
+            <td>Product</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/18/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>15</td>
+            <td>Beanie Computers Coiled Wires IMU</td>
+            <td>18</td>
+            <td></td>
+            <td>72.0 h</td>
+            <td>4320</td>
+            <td>Unassigned</td>
+            <td>Product</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/19/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>16</td>
+            <td>Finish 7 Beanie Computer Fibers</td>
+            <td>7</td>
+            <td></td>
+            <td>14.0 h</td>
+            <td>840</td>
+            <td>Saul Medina</td>
+            <td>Product</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/19/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>21</td>
+            <td>Female Adapter Assembly</td>
+            <td>50</td>
+            <td></td>
+            <td>3.5 h</td>
+            <td>210</td>
+            <td>Saul Medina</td>
+            <td>Inventory</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/20/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>20</td>
+            <td>Batteries and Chargers</td>
+            <td>50</td>
+            <td></td>
+            <td>12.5 h</td>
+            <td>750</td>
+            <td>Lucas Krauss</td>
+            <td>Inventory</td>
+            <td><span class="badge prio-medium">Medium</span></td>
+            <td>03/20/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        </tbody>
+            </table>
+        </div>
+    </section>
+    
+    <section class="bucket-section">
+        <div class="bucket-header bucket-next-week">
+            <div class="bucket-title">Next week</div>
+            <div class="bucket-stats">4 task(s) • 48.0 h</div>
+        </div>
+        <div class="table-wrap">
+            <table class="task-table">
+                <thead>
+                    <tr>
+                        <th>Task #</th>
+                        <th>Description</th>
+                        <th>Units</th>
+                        <th>Meters</th>
+                        <th>Hours</th>
+                        <th>Minutes</th>
+                        <th>Operator</th>
+                        <th>Project</th>
+                        <th>Priority</th>
+                        <th>Delivery Date</th>
+                        <th>Completed</th>
+                    </tr>
+                </thead>
+                <tbody>
+        <tr>
+            <td>18</td>
+            <td>Coil</td>
+            <td></td>
+            <td>100.0</td>
+            <td>5.0 h</td>
+            <td>300</td>
+            <td>Hamilton Osoy</td>
+            <td>Inventory</td>
+            <td><span class="badge prio-high">High</span></td>
+            <td>03/24/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>17</td>
+            <td>Drone Fibers (4 need fixing)</td>
+            <td>4 Fix + 4 New</td>
+            <td></td>
+            <td>27.0 h</td>
+            <td>1620</td>
+            <td>Saul Medina</td>
+            <td>Product</td>
+            <td><span class="badge prio-medium">Medium</span></td>
+            <td>03/23/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>19</td>
+            <td>Twist</td>
+            <td></td>
+            <td>300.0</td>
+            <td>1.0 h</td>
+            <td>60</td>
+            <td>Hamilton Osoy</td>
+            <td>Inventory</td>
+            <td><span class="badge prio-medium">Medium</span></td>
+            <td>03/25/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        
+        <tr>
+            <td>12</td>
+            <td>MIT Fibers (TMP BNE)</td>
+            <td>15</td>
+            <td></td>
+            <td>15.0 h</td>
+            <td>900</td>
+            <td>Hamilton Osoy</td>
+            <td>Product</td>
+            <td><span class="badge prio-low">Low</span></td>
+            <td>03/23/2026</td>
+            <td><span class="badge notdone-badge">No</span></td>
+        </tr>
+        </tbody>
+            </table>
+        </div>
+    </section>
+    
+
+    <div class="footer-note">
+        Tip: update the Excel, save it, and run this script again to refresh the dashboard.
+    </div>
+</div>
+
+<script>
+const taskLabels = ["Beanie Computers Coiled Wires IMU", "Beanie Fibers Twisted Wires", "Finish 7 Beanie Computer Fibers", "Batteries and Chargers", "Mayo Clinic Fibers Hamilton and Y\u2026", "Complete 10 TMP Fibers", "Assembly NRF", "MK NRF", "Female Adapter Assembly", "Assembly BUCK", "Assembly TMP (0x48)", "Assembly TMP (0x49)", "Assembly IMU", "MK IMU", "MK BUCK", "MK TMP (0x48)", "MK TMP (0x49)"];
+const taskValues = [72.0, 15.0, 14.0, 12.5, 12.0, 5.0, 4.0, 4.0, 3.5, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0];
+
+const projectLabels = ["Product", "Inventory ASSY", "Inventory", "Inventory MK", "Acoustic Fibers"];
+const projectValues = [106.0, 16.0, 16.0, 16.0, 12.0];
+const projectColors = ["#2f7db6", "#37b57d", "#7458f5", "#f0b233", "#d946ef"];
+const thisWeekTotalHoursText = "166h";
+
+const operatorLabels = ["Unassigned", "Saul Medina", "Lucas Krauss", "Hamilton and Yongyi"];
+const operatorValues = [72.0, 50.5, 31.5, 12.0];
+
+const completedProjectLabels = [];
+const completedProjectValues = [];
+const completedProjectColors = [];
+const completedThisWeekTotalHoursText = "0h";
+
+const completedOperatorLabels = [];
+const completedOperatorValues = [];
+
+const completedStatusLabels = ["No"];
+const completedStatusValues = [17];
+
+Chart.defaults.font.family = "Arial, Helvetica, sans-serif";
+Chart.defaults.color = "#667085";
+
+function formatSliceValue(value) {
+    const rounded1 = Math.round(value * 10) / 10;
+    if (Math.abs(rounded1 - Math.round(rounded1)) < 0.001) {
+        return String(Math.round(rounded1));
+    }
+    return String(rounded1);
+}
+
+const centerTextPlugin = {
+    id: "centerTextPlugin",
+    afterDraw(chart, args, pluginOptions) {
+        if (chart.config.type !== "doughnut") return;
+        if (!pluginOptions || !pluginOptions.centerLine1) return;
+
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data || !meta.data.length) return;
+
+        const x = meta.data[0].x;
+        const y = meta.data[0].y;
+        const ctx = chart.ctx;
+
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.fillStyle = pluginOptions.centerColor1 || "#0f172a";
+        ctx.font = "700 28px Arial";
+        ctx.fillText(pluginOptions.centerLine1, x, y - 8);
+
+        ctx.fillStyle = pluginOptions.centerColor2 || "#667085";
+        ctx.font = "500 13px Arial";
+        ctx.fillText(pluginOptions.centerLine2 || "", x, y + 28);
+
+        ctx.restore();
+    }
+};
+
+function makeEmptyMessage(canvasId, message) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const wrap = canvas.parentElement;
+    wrap.innerHTML = `<div class="empty-chart-note">${message}</div>`;
+}
+
+if (typeof Chart === "undefined") {
+    makeEmptyMessage("taskHoursChart", "Chart library did not load. Open the HTML with internet access so charts can display.");
+    makeEmptyMessage("projectHoursChart", "Chart library did not load. Open the HTML with internet access so charts can display.");
+    makeEmptyMessage("operatorHoursChart", "Chart library did not load. Open the HTML with internet access so charts can display.");
+    makeEmptyMessage("completedProjectChart", "Chart library did not load.");
+    makeEmptyMessage("completedOperatorChart", "Chart library did not load.");
+    makeEmptyMessage("completedStatusChart", "Chart library did not load.");
+} else {
+    Chart.register(ChartDataLabels, centerTextPlugin);
+
+    if (taskLabels.length > 0) {
+        new Chart(document.getElementById("taskHoursChart"), {
+            type: "bar",
+            data: {
+                labels: taskLabels,
+                datasets: [{
+                    label: "Hours",
+                    data: taskValues,
+                    backgroundColor: "#cc6428",
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: "y",
+                plugins: {
+                    legend: { display: false },
+                    datalabels: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.parsed.x.toFixed(1) + " h";
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        grid: { color: "#d9e2ec" },
+                        ticks: {
+                            callback: function(value) {
+                                return value + " h";
+                            }
+                        }
+                    },
+                    y: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    } else {
+        makeEmptyMessage("taskHoursChart", "No tasks are scheduled in the This week bucket.");
+    }
+
+    if (projectLabels.length > 0) {
+        new Chart(document.getElementById("projectHoursChart"), {
+            type: "doughnut",
+            data: {
+                labels: projectLabels,
+                datasets: [{
+                    data: projectValues,
+                    backgroundColor: projectColors,
+                    borderColor: "#ffffff",
+                    borderWidth: 0,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: 18 },
+                plugins: {
+                    centerTextPlugin: {
+                        centerLine1: thisWeekTotalHoursText,
+                        centerLine2: "total batch time"
+                    },
+                    legend: { position: "bottom" },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const value = Number(context.parsed || 0);
+                                const total = projectValues.reduce((a, b) => a + b, 0);
+                                const pct = total > 0 ? Math.round((value / total) * 100) : 0;
+                                return `${context.label}: ${formatSliceValue(value)} (${pct}%)`;
+                            }
+                        }
+                    },
+                    datalabels: {
+                        color: "#000000",
+                        font: { size: 16, weight: "400" },
+                        formatter: function(value, context) {
+                            const data = context.chart.data.datasets[0].data;
+                            const total = data.reduce((a, b) => a + b, 0);
+                            if (!total || value <= 0) return "";
+                            const pct = Math.round((value / total) * 100);
+                            return formatSliceValue(value) + "\n" + pct + "%";
+                        },
+                        anchor: "center",
+                        align: "center",
+                        offset: 0,
+                        clamp: true,
+                        clip: false
+                    }
+                },
+                cutout: "58%"
+            }
+        });
+    } else {
+        makeEmptyMessage("projectHoursChart", "No project hours found for This week.");
+    }
+
+    if (operatorLabels.length > 0) {
+        new Chart(document.getElementById("operatorHoursChart"), {
+            type: "bar",
+            data: {
+                labels: operatorLabels,
+                datasets: [{
+                    label: "Hours",
+                    data: operatorValues,
+                    backgroundColor: "#133b66",
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    datalabels: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.parsed.y.toFixed(1) + " h";
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: "#d9e2ec" },
+                        ticks: {
+                            callback: function(value) {
+                                return value + " h";
+                            }
+                        }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    } else {
+        makeEmptyMessage("operatorHoursChart", "No operator hours found for This week.");
+    }
+
+    if (completedProjectLabels.length > 0) {
+        new Chart(document.getElementById("completedProjectChart"), {
+            type: "doughnut",
+            data: {
+                labels: completedProjectLabels,
+                datasets: [{
+                    data: completedProjectValues,
+                    backgroundColor: completedProjectColors,
+                    borderColor: "#ffffff",
+                    borderWidth: 0,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: 18 },
+                plugins: {
+                    centerTextPlugin: {
+                        centerLine1: completedThisWeekTotalHoursText,
+                        centerLine2: "completed hours"
+                    },
+                    legend: { position: "bottom" },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const value = Number(context.parsed || 0);
+                                const total = completedProjectValues.reduce((a, b) => a + b, 0);
+                                const pct = total > 0 ? Math.round((value / total) * 100) : 0;
+                                return `${context.label}: ${formatSliceValue(value)} (${pct}%)`;
+                            }
+                        }
+                    },
+                    datalabels: {
+                        color: "#000000",
+                        font: { size: 16, weight: "400" },
+                        formatter: function(value, context) {
+                            const data = context.chart.data.datasets[0].data;
+                            const total = data.reduce((a, b) => a + b, 0);
+                            if (!total || value <= 0) return "";
+                            const pct = Math.round((value / total) * 100);
+                            return formatSliceValue(value) + "\n" + pct + "%";
+                        },
+                        anchor: "center",
+                        align: "center",
+                        offset: 0,
+                        clamp: true,
+                        clip: false
+                    }
+                },
+                cutout: "58%"
+            }
+        });
+    } else {
+        makeEmptyMessage("completedProjectChart", "No completed tasks marked Yes in This week.");
+    }
+
+    if (completedOperatorLabels.length > 0) {
+        new Chart(document.getElementById("completedOperatorChart"), {
+            type: "bar",
+            data: {
+                labels: completedOperatorLabels,
+                datasets: [{
+                    label: "Completed Hours",
+                    data: completedOperatorValues,
+                    backgroundColor: "#1f7a52",
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    datalabels: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.parsed.y.toFixed(1) + " h";
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: "#d9e2ec" },
+                        ticks: {
+                            callback: function(value) {
+                                return value + " h";
+                            }
+                        }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    } else {
+        makeEmptyMessage("completedOperatorChart", "No completed tasks marked Yes in This week.");
+    }
+
+    if (completedStatusLabels.length > 0) {
+        new Chart(document.getElementById("completedStatusChart"), {
+            type: "bar",
+            data: {
+                labels: completedStatusLabels,
+                datasets: [{
+                    label: "Tasks",
+                    data: completedStatusValues,
+                    backgroundColor: ["#2faa72", "#cbd5e1"],
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    datalabels: {
+                        anchor: "end",
+                        align: "end",
+                        formatter: function(value) {
+                            return value;
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.parsed.y + " task(s)";
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: "#d9e2ec" },
+                        ticks: {
+                            precision: 0
+                        }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    } else {
+        makeEmptyMessage("completedStatusChart", "No completed status data found.");
+    }
+}
+</script>
+</body>
+</html>
